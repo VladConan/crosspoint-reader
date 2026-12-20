@@ -114,6 +114,7 @@ class ActivityManager {
   // a page or chapter turn from a remote. False when no book in front took the turn.
   bool isForegroundReader() const;
   bool isRemoteReaderContext() const;
+  bool isPrompter() const;
   bool remoteClick(RemoteButton button);
   // Home is in front and has painted a frame of its own (not one left from the screen before).
   bool isForegroundHomeShown() const;

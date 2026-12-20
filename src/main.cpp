@@ -54,6 +54,9 @@
 #include "WifiCredentialStore.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+#include "activities/reader/Prompter.h"
+#endif
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -297,7 +300,8 @@ bleturner::Heap heap() {
 bool releaseCaches() {
   RenderLock lock(RenderLock::Mode::Try);
   if (!lock.ownsLock()) return false;
-  fontCacheManager.releaseSdFontCaches();
+  // A prompt owns the prewarmed built-in glyphs for the whole take.
+  if (!activityManager.isPrompter()) fontCacheManager.releaseSdFontCaches();
   return true;
 }
 
@@ -689,6 +693,10 @@ void setupDisplayAndFonts(bool seamless = false) {
 #endif  // OMIT_FONTS
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  if (BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4)
+    renderer.insertFont(prompter::STATUS_FONT_ID, ui12FontFamily);
+#endif
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
 
   sdFontSystem.begin(renderer, smallFontFamily, ui10FontFamily, ui12FontFamily);
@@ -1020,6 +1028,7 @@ void loop() {
                               : bleturner::Where::Elsewhere;
   scene.visit = activityManager.visit();
   scene.pageShown = homeShown || remoteContext;
+  scene.transientReader = activityManager.isPrompter();
   scene.storageBusy = activityManager.requiresExclusiveStorageLoop();
   scene.wifiOn = WiFi.getMode() != WIFI_MODE_NULL;
   bool remoteActed = bleturner::tick(scene);

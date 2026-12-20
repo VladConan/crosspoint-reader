@@ -578,6 +578,23 @@ TEST_F(TickTest, ShortcutsCountAsActivityWhateverTheBookSays) {
   EXPECT_EQ(host().delivered, (std::vector<Action>{Action::ReaderMenu}));
 }
 
+TEST_F(TickTest, TransientReaderLeavesRecoveryAvailableForANormalBook) {
+  host().heap = {87308, 23540};
+  for (int i = 0; i < 3; ++i) EXPECT_FALSE(bleturner::switchOn());
+  auto scene = fake::reading();
+  scene.transientReader = true;
+  bleturner::tick(scene);
+  radio().runStart();
+  pass(scene);
+  EXPECT_EQ(host().restarts, 0u);
+  EXPECT_TRUE(bleturner::detail::heapRestartWanted());
+  scene.transientReader = false;
+  ++scene.visit;
+  pass(scene);
+  pass(scene);
+  EXPECT_EQ(host().restarts, 1u);
+}
+
 TEST_F(TickTest, HeapRestartOnlyFromAQuietShownPage) {
   host().heap = {87308, 23540};
   for (int i = 0; i < 3; ++i) EXPECT_FALSE(bleturner::switchOn());

@@ -16,6 +16,17 @@ TEST(RemoteTurnGate, LeavesTheBookAloneUnderAToolbarOrMenu) {
   EXPECT_FALSE(remoteTurnAccepted(true, true, true));
 }
 
+TEST(RemoteTurnGate, ShownTimedPromptAcceptsControlsEvenWhilePainting) {
+  EXPECT_FALSE(remoteClickAccepted(false, true, true, true));
+  EXPECT_FALSE(remoteClickAccepted(true, false, true, false));
+  EXPECT_FALSE(remoteClickAccepted(true, false, false, true));
+  EXPECT_TRUE(remoteClickAccepted(true, false, false, false));
+  RemoteButtonInput input;
+  EXPECT_TRUE(remoteClickAccepted(true, true, true, true) && input.click(RemoteButton::Confirm));
+  EXPECT_FALSE(input.click(RemoteButton::Next));
+  EXPECT_EQ(input.button, RemoteButton::Confirm);
+}
+
 TEST(RemoteButtonInput, RejectsSecondClickUntilReset) {
   RemoteButtonInput input;
   EXPECT_FALSE(input.click(RemoteButton::None));

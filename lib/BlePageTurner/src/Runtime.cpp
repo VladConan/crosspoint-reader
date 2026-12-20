@@ -541,8 +541,8 @@ bool tick(const Scene& s) {
 
   // A heap in pieces keeps the radio off until a restart. Restart into the book only from a
   // shown page with no radio start in flight, no sleep, no card or Wi-Fi session.
-  if (detail::heapRestartWanted() && !visit.manualConnect && config->enabled && visit.attempted && reader &&
-      s.pageShown && !s.sleeping && !s.storageBusy && !busy() && !s.wifiOn) {
+  if (!s.transientReader && detail::heapRestartWanted() && !visit.manualConnect && config->enabled && visit.attempted &&
+      reader && s.pageShown && !s.sleeping && !s.storageBusy && !busy() && !s.wifiOn) {
     const Heap heap = host->heap();
     say(false, "Heap fragmented for radio: free=%u largest=%u; silent restart to reader\n",
         static_cast<unsigned>(heap.freeBytes), static_cast<unsigned>(heap.largestBlock));

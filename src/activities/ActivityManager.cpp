@@ -28,6 +28,7 @@
 #include "network/CrossPointWebServerActivity.h"
 #include "network/UsbDriveActivity.h"
 #include "plugins/PluginCatalogActivity.h"
+#include "reader/PrompterActivity.h"
 #include "reader/ReaderActivity.h"
 #include "reader/RemoteTurnGate.h"
 #include "settings/OpdsServerListActivity.h"
@@ -344,6 +345,21 @@ void ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
     return;
   }
 
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  if (BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4 && FsHelpers::hasPrompterExtension(path)) {
+    auto prompt = makeUniqueNoThrow<PrompterActivity>(renderer, mappedInput, std::move(path));
+    if (!prompt) {
+      LOG_ERR("ACT", "OOM: teleprompter");
+      return;
+    }
+    if (currentActivity && currentActivity->name == "FileBrowser") {
+      pushActivity(std::move(prompt));
+    } else {
+      replaceActivity(std::move(prompt));
+    }
+    return;
+  }
+#endif
   if (FsHelpers::hasImageExtension(path)) {
     auto activity = makeUniqueNoThrow<BmpViewerActivity>(renderer, mappedInput, std::move(path));
     if (!activity) {
@@ -433,12 +449,15 @@ bool ActivityManager::isForegroundReader() const {
   return pendingAction == PendingAction::None && currentActivity && currentActivity->isReaderActivity();
 }
 
+bool ActivityManager::isPrompter() const { return currentActivity && currentActivity->name == "Prompter"; }
+
 bool ActivityManager::isRemoteReaderContext() const {
   return pendingAction == PendingAction::None && currentActivity && currentActivity->acceptsRemoteInput();
 }
 
 bool ActivityManager::remoteClick(const RemoteButton button) {
-  if (!isRemoteReaderContext() || RenderLock::peek() || requestedUpdate.load()) return false;
+  if (!remoteClickAccepted(isRemoteReaderContext(), isPrompter(), RenderLock::peek(), requestedUpdate.load()))
+    return false;
   return mappedInput.injectRemoteClick(button);
 }
 

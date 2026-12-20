@@ -1,5 +1,6 @@
 #include "FileBrowserActivity.h"
 
+#include <BoardConfig.h>
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
@@ -16,6 +17,7 @@
 #include "CrossPointState.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
+#include "activities/reader/PrompterActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
@@ -132,6 +134,11 @@ void FileBrowserActivity::loadFiles() {
         if (FsHelpers::checkFileExtension(filename, ".bin")) {
           files.emplace_back(filename);
         }
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+      } else if (BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4 &&
+                 FsHelpers::hasPrompterExtension(filename)) {
+        files.emplace_back(filename);
+#endif
       } else if (FsHelpers::hasReflowableBookExtension(filename) || FsHelpers::hasXtcExtension(filename) ||
                  FsHelpers::hasImageExtension(filename)) {
         files.emplace_back(filename);
@@ -394,9 +401,15 @@ void FileBrowserActivity::showEntryActions() {
   snprintf(fileNameBuffer.get(), NAME_BUFFER_SIZE, "%.*s", nameLength, entry.c_str());
   utf8ComposeNfcInPlace(fileNameBuffer.get());
 
-  const char* fileActionOptions[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_RENAME)};
+  const char* fileActionOptions[4] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_RENAME)};
+  int optionCount = isDirectory ? 2 : 3;
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  if (!isDirectory && BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4 && FsHelpers::hasTxtExtension(entry)) {
+    fileActionOptions[optionCount++] = tr(STR_PROMPTER);
+  }
+#endif
   RenderLock lock(*this);
-  optionPopup.show("", fileNameBuffer.get(), fileActionOptions, isDirectory ? 2 : 3, /*currentIndex=*/0,
+  optionPopup.show("", fileNameBuffer.get(), fileActionOptions, optionCount, /*currentIndex=*/0,
                    [this](const int index) {
                      if (index == 0) {
                        activateSelected();
@@ -404,6 +417,20 @@ void FileBrowserActivity::showEntryActions() {
                        deleteSelected();
                      } else if (index == 2) {
                        startRename();
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+                     } else if (index == 3) {
+                       std::string path = basepath;
+                       if (path.back() != '/') path += "/";
+                       path += files[nav.selected];
+                       auto prompt = makeUniqueNoThrow<PrompterActivity>(renderer, mappedInput, std::move(path));
+                       if (prompt) {
+                         startActivityForResult(std::move(prompt), {});
+                       } else {
+                         const StrId dismiss[] = {StrId::STR_OK_BUTTON};
+                         RenderLock guard(*this);
+                         optionPopup.show(StrId::STR_MEMORY_ERROR, dismiss, 1, 0, {});
+                       }
+#endif
                      }
                    });
   lock.unlock();
@@ -613,8 +640,14 @@ std::string getFileExtension(const std::string& filename) {
   if (filename.back() == '/') {
     return "";
   }
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  constexpr std::string_view suffix = ".tps.md";
+  if (BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4 &&
+      FsHelpers::checkFileExtension(std::string_view(filename), suffix.data()))
+    return filename.substr(filename.size() - suffix.size());
+#endif
   const auto pos = filename.rfind('.');
-  return filename.substr(pos);
+  return pos == std::string::npos ? std::string{} : filename.substr(pos);
 }
 
 void FileBrowserActivity::buildScreen(UiScreen& screen) {

@@ -123,8 +123,35 @@ The Browse Files screen acts as a file and folder browser. The full path to the 
 
 * **Navigate List:** Use **Left** (or **Side Up**), or **Right** (or **Side Down**) to move the selection cursor up and down through folders and books. You can also long-press these buttons to scroll a full page up or down.
 * **Open Selection:** Press **Confirm** to open a folder or start reading a selected book. Selecting a `.bmp` file will open the image viewer.
-* **Delete Files or Folders:** Hold and release **Confirm** to delete the selected file or folder. You will be given an option to either confirm or cancel. Multiple files can be selected for deletion in a single operation.
-* **Rename or Move:** Files can be renamed or moved to a different folder from within the browse screen.
+* **File actions** — Hold **Confirm** for one second on a file to open its actions. Release it before choosing an action. Select **Rename** to edit the name of a file. Deletion asks for confirmation.
+
+#### Teleprompter on the original Xteink X4
+
+Open a UTF-8 `.tps` or `.tps.md` script with **Confirm** in **Browse Files** or the library. For a `.txt` script, hold **Confirm** in **Browse Files** for one second and choose **Teleprompter**. A short press on TXT opens the usual book reader. You can also write a script in the Wi-Fi file manager under **Files → Upload → Teleprompter · write a script**. Choose **Use script for upload**, then **Upload**. The editor follows the reader language and requires a browser with DataTransfer support. Repeated uploads keep the compound extension, for example `Take-1 (2).tps.md`.
+
+* Press **Confirm** for a three-second countdown. Press again to cancel the countdown, pause a running take or resume immediately. At the end, press **Confirm** to replay. **Back** leaves the prompter.
+* Press **Left / Right** to change the base speed by 10 words per minute (60–200). Hold **Left** to mirror the screen or **Right** to cycle through three sizes. Hold **Confirm** to toggle punctuation timing, indicated by a plus sign.
+* Press **Page Back / Page Forward** for the previous or next card. Hold to jump to the current or previous section start or to the next section. Holds take 0.75 seconds. A paired Bluetooth page turner mapped to Previous, Next or Confirm can also step through cards or toggle playback.
+* The small lines show the section, a preview of up to three upcoming words when they fit, playback status, position, base speed and estimated time left. The estimate updates with the card or controls. The script, position and options live in memory for this session. Automatic sleep is suspended during countdown and playback.
+* Playback uses landscape clockwise unless landscape counterclockwise is selected. Use left-to-right text such as Russian or English. Each card holds up to 12 words, four lines and 128 non-space characters. Long words can span cards. Limit each file to 16 KiB and 512 cards.
+
+Plain text works in a TPS file. Newlines and sentence endings split cards. The supported subset of [Teleprompter Script](https://tps.managed-code.com/) includes the following example.
+
+```markdown
+---
+base_wpm: 120
+---
+## Introduction
+This is the first **important** point.
+[slow]Here is the next one.[/slow]
+[pause:3s]
+### Details
+Here is the rest.
+```
+
+TPS starts at 140 words per minute with punctuation timing. TXT starts at 120 without it and uses line breaks for phrases. Each card lasts at least one second. TPS supports `##` and `###` sections, `[slow]`, `[fast]`, `[xslow]`, `[xfast]`, `[normal]`, fixed speeds such as `[120WPM]` and their closing tags. Emphasis is underlined. Put a pause after the words to hold, using `[pause:1.5s]`, `[pause:500ms]` (up to 60 seconds) or a standalone `/` or `//` for 0.3 or 0.6 seconds. Unrecognized bracketed directions are hidden. Escape literal brackets with a backslash. Allow up to 32 headings, 256 control marks including headings and closing tags, and eight nested speed changes.
+
+The status lines use built-in Ubuntu 12 even when the menus use a custom font. The prompter loads built-in Noto Sans glyphs and prepares the next layout ahead of time. If memory allows it also prepares the text pixels. A failed font allocation shows a memory error. Each spoken card uses a single fast update with a small positional shift. After three card changes, a manual pause or a scripted break with at least 2.4 seconds left can trigger a stronger refresh, which may flash. The minimum increases after a slower refresh. The pause is part of the script duration. Cleaning adds no time to its timer and is skipped when the remaining break is too short. The last card stays visible after a full refresh. Leaving early requests a full refresh of the returning screen.
 
 ### 3.4 Library Screen
 

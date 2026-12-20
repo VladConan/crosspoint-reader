@@ -2,6 +2,9 @@
 
 #include <Arduino.h>
 #include <BufferedFile.h>
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+#include <BoardConfig.h>
+#endif
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <HalStorage.h>
@@ -1101,6 +1104,9 @@ bool isLibraryBookFile(const std::string_view path) {
     }
     start = slash + 1;
   }
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  if (BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4 && FsHelpers::hasPrompterExtension(path)) return true;
+#endif
   return FsHelpers::checkFileExtension(path, ".epub") || FsHelpers::checkFileExtension(path, ".txt") ||
          FsHelpers::checkFileExtension(path, ".md") || FsHelpers::hasXtcExtension(path);
 }

@@ -2,6 +2,7 @@
 
 #include <BoardConfig.h>
 #include <FreeInkUIIcon.h>
+#include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -17,6 +18,7 @@
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
+#include "activities/reader/PrompterActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UIScale.h"
@@ -239,6 +241,22 @@ void LibraryListActivity::openSelectedBook() {
 // hold a file open at a time, and the reader is about to open files of its own.
 void LibraryListActivity::openBookByPath(const std::string& path) {
   app.clearTapFlash();
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  if (BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4 && FsHelpers::hasPrompterExtension(path)) {
+    auto prompt = makeUniqueNoThrow<PrompterActivity>(renderer, mappedInput, path);
+    if (!prompt) {
+      LOG_ERR("LIB", "OOM: teleprompter");
+      return;
+    }
+    const bool reopen = index.isOpen();
+    index.close();
+    startActivityForResult(std::move(prompt), [this, reopen](const ActivityResult&) {
+      swallowHeldReleases();
+      if (reopen && !index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+    });
+    return;
+  }
+#endif
   index.close();
   onSelectBook(path);
 }

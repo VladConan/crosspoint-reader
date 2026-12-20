@@ -25,6 +25,10 @@ inline bool checkFileExtension(const String& fileName, const char* extension) {
   return checkFileExtension(std::string_view{fileName.c_str(), fileName.length()}, extension);
 }
 
+inline bool hasPrompterExtension(std::string_view fileName) {
+  return checkFileExtension(fileName, ".tps") || checkFileExtension(fileName, ".tps.md");
+}
+
 // Check for either .jpg or .jpeg extension (case-insensitive)
 bool hasJpgExtension(std::string_view fileName);
 inline bool hasJpgExtension(const String& fileName) {

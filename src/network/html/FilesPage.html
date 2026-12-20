@@ -923,6 +923,13 @@
         <input type="file" id="fileInput" onchange="validateFile()" multiple>
         <p class="drop-zone-hint">⬇ Drop files here — or click to browse</p>
       </div>
+      <details id="tpsEditor" hidden>
+        <summary style="cursor:pointer; padding:8px 0"></summary>
+        <p class="file-info"></p>
+        <label><span></span> <input id="tpsName" type="text" maxlength="60" value="Take-1">.tps.md</label>
+        <textarea id="tpsText" rows="6" style="width:100%;box-sizing:border-box;margin:10px 0;padding:8px;font:inherit"></textarea>
+        <button type="button" class="upload-btn" onclick="chooseTps()"></button>
+      </details>
       <div class="picker-columns" id="pickerColumns">
         <div class="convert-options" id="convertOptions" style="display:none;">
           <div class="convert-row">
@@ -2636,6 +2643,39 @@
     }
   })();
 
+  function extensionStart(name) {
+    return name.toLowerCase().endsWith('.tps.md') ? name.length - 7 : name.lastIndexOf('.');
+  }
+
+  let tpsLabels;
+  function setupTpsEditor(data) {
+    const editor = document.getElementById('tpsEditor');
+    editor.hidden = true;
+    if (data.device !== 'X4' || !data.tps || typeof DataTransfer !== 'function') return;
+    tpsLabels = data.tps;
+    editor.querySelector('summary').textContent = tpsLabels.editor;
+    editor.querySelector('p').textContent = tpsLabels.help;
+    editor.querySelector('label span').textContent = tpsLabels.name;
+    editor.querySelector('textarea').setAttribute('aria-label', tpsLabels.title);
+    editor.querySelector('button').textContent = tpsLabels.use;
+    editor.hidden = false;
+  }
+
+  function chooseTps() {
+    if (isUploadInProgress) return;
+    const name = document.getElementById('tpsName').value.trim().replace(/\.tps(\.md)?$/i, '');
+    const text = document.getElementById('tpsText').value.trim();
+    if (!name || name.startsWith('.') || /[\\/:*?"<>|\x00-\x1f]/.test(name)) return showWebAlert(tpsLabels.bad_name);
+    if (!text) return showWebAlert(tpsLabels.no_text);
+    const file = new File([text + '\n'], name + '.tps.md', {type:'text/plain;charset=utf-8'});
+    if (file.size > 16384) return showWebAlert(tpsLabels.too_big);
+    const selected = new DataTransfer();
+    selected.items.add(file);
+    document.getElementById('fileInput').files = selected.files;
+    document.getElementById('tpsEditor').open = false;
+    validateFile();
+  }
+
   function validateFile() {
     const fileInput = document.getElementById('fileInput');
     const uploadBtn = document.getElementById('uploadBtn');
@@ -2829,13 +2869,14 @@ async function fetchVersion() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SCRIPT_LOAD_TIMEOUT_MS);
   try {
-    const response = await fetch('/api/status', { signal: controller.signal });
+    const response = await fetch('/api/status?tps=1', { signal: controller.signal });
     if (response.ok) {
       const data = await response.json();
       crosspointVersion = data.version || 'Unknown';
       DEVICE_EMBEDDED_FONTS = data.embeddedFonts === true;
       if (data.device === 'X3' || data.device === 'X4') {
         DETECTED_DEVICE = data.device;
+        setupTpsEditor(data);
         applyDeviceTarget();
       }
       return true;
@@ -3320,7 +3361,7 @@ function reserveAvailableUploadFilename(fileName, usedFileNames) {
     return fileName;
   }
 
-  const dotIndex = fileName.lastIndexOf('.');
+  const dotIndex = extensionStart(fileName);
   const extensionIndex = dotIndex > 0 ? dotIndex : fileName.length;
   const baseName = fileName.substring(0, extensionIndex);
   const extension = fileName.substring(extensionIndex);
@@ -3914,7 +3955,7 @@ function retryAllFailedUploads() {
     setTimeout(() => {
       const input = document.getElementById('renameNewName');
       input.focus();
-      const dotIndex = name.lastIndexOf('.');
+      const dotIndex = extensionStart(name);
       if (dotIndex > 0) {
         input.setSelectionRange(0, dotIndex);
       } else {

@@ -754,6 +754,19 @@ void CrossPointWebServer::handleStatus() const {
   }
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3
   doc["device"] = gpio.deviceIsX3() ? "X3" : "X4";
+#if FREEINK_DEVICE_X4 && !defined(OMIT_FONTS)
+  // Only the file manager needs the prompter editor strings.
+  if (!gpio.deviceIsX3() && server->hasArg("tps")) {
+    doc["tps"]["name"] = tr(STR_FILENAME);
+    doc["tps"]["title"] = tr(STR_PROMPTER);
+    doc["tps"]["editor"] = tr(STR_PROMPTER_EDITOR);
+    doc["tps"]["help"] = tr(STR_PROMPTER_HELP);
+    doc["tps"]["use"] = tr(STR_PROMPTER_USE);
+    doc["tps"]["bad_name"] = tr(STR_PROMPTER_BAD_NAME);
+    doc["tps"]["no_text"] = tr(STR_PROMPTER_NO_TEXT);
+    doc["tps"]["too_big"] = tr(STR_PROMPTER_TOO_BIG);
+  }
+#endif
 #else
   doc["device"] = BoardConfig::ACTIVE.name;
 #endif

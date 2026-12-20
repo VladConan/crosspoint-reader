@@ -18,6 +18,15 @@ TEST(ReflowableBookExtension, IncludesTextFormatsAndExcludesImageBooks) {
   }
 }
 
+TEST(PrompterFile, OpensOnlyExplicitScriptSuffixes) {
+  for (const auto path : {"demo.tps"sv, "demo.TpS.MD"sv, "/folder/Сцена 1.TPS"sv}) {
+    EXPECT_TRUE(FsHelpers::hasPrompterExtension(path));
+  }
+  for (const auto path : {"file.txt"sv, "file.md"sv, "file.tps.txt"sv, "movie.tps.md.bak"sv}) {
+    EXPECT_FALSE(FsHelpers::hasPrompterExtension(path));
+  }
+}
+
 TEST(IsSafePathComponent, AcceptsNamesWithRepeatedDots) {
   EXPECT_TRUE(FsHelpers::isSafePathComponent("volume..2.epub"sv));
   EXPECT_TRUE(FsHelpers::isSafePathComponent("notes...txt"sv));
